@@ -156,6 +156,21 @@ html[data-theme="dark"] .barra{background:linear-gradient(100deg,#08122f 0%,var(
 .yo-txt b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yo-txt small{font-size:10.5px;color:rgba(255,255,255,.75);white-space:nowrap}
 .yo .avatar{width:40px;height:40px;font-size:15px;background:#fff;color:var(--brand-600);border:2px solid rgba(255,255,255,.55)}
+.yo-flecha{display:grid;place-items:center;flex:none;color:rgba(255,255,255,.8);transition:transform var(--t-fast)}
+.yo[aria-expanded="true"] .yo-flecha{transform:rotate(180deg)}
+.yo-caja{position:relative}
+.yo-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:30;width:270px;max-width:calc(100vw - 28px);padding:6px;border-radius:12px;
+  background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:var(--sh-pop);animation:subir .14s ease}
+.yo-menu-cab{padding:8px 10px 10px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+.yo-menu-cab b,.yo-menu-cab small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yo-menu-cab b{font-size:13.5px;font-weight:700}
+.yo-menu-cab small{font-size:11.5px;color:var(--text-3)}
+.yo-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:9px;background:none;color:var(--text);
+  font:inherit;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer}
+.yo-menu button:hover,.yo-menu button:focus-visible{background:var(--surface-3)}
+.yo-menu .ico{color:var(--accent);flex:none}
+.pie-con-enlace{align-items:center}
+.pie-con-enlace .enlace{margin-right:auto;font-size:13px;text-align:left}
 .btn-salir{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 18px;border:0;border-radius:11px;background:#fff;color:var(--brand-600);
   font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,40,.15);transition:transform var(--t-fast),box-shadow var(--t-fast)}
 .btn-salir:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,40,.22)}
@@ -390,6 +405,8 @@ html[data-theme="dark"] #aviso{background:#e6edf3;color:#0d1319}
 @keyframes girar{to{transform:rotate(360deg)}}
 
 /* ── Pantallas chicas ───────────────────────────────────────────────── */
+@media (max-width:1120px){.marca-txt small,.yo-txt{display:none}}
+@media (max-width:960px){.pestana{padding:0 12px}.pestana span{display:none}}
 @media (max-width:900px){
   .barra{height:auto;min-height:64px;padding:8px 14px;gap:8px}
   .marca-txt small{display:none}
@@ -413,6 +430,7 @@ html[data-theme="dark"] #aviso{background:#e6edf3;color:#0d1319}
   .barra-derecha{gap:5px}
   .pestanas{gap:5px}
   .pestana,.btn-salir{padding:0 11px}
+  .pie-con-enlace .enlace{flex:1 0 100%}
   .bienvenida-titulo{font-size:24px}
   .buscador-inicio{margin:20px 0 22px}
   .cifras{grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
@@ -531,10 +549,18 @@ html[data-theme="dark"] #aviso{background:#e6edf3;color:#0d1319}
         <a class="pestana" href="#/bitacora" data-vista="bitacora" title="Bitácora"><span data-ico="reloj"></span><span>Bitácora</span></a>
       </nav>
       <button type="button" class="btn-icono" data-tema title="Cambiar el tema"></button>
-      <button type="button" class="yo" id="btn-yo" title="Mi perfil">
-        <span class="yo-txt"><b id="yo-nombre"></b><small id="yo-rol"></small></span>
-        <span id="yo-avatar"></span>
-      </button>
+      <div class="yo-caja">
+        <button type="button" class="yo" id="btn-yo" title="Mi cuenta" aria-haspopup="true" aria-expanded="false" aria-controls="yo-menu">
+          <span class="yo-txt"><b id="yo-nombre"></b><small id="yo-rol"></small></span>
+          <span id="yo-avatar"></span>
+          <span class="yo-flecha"><span data-ico="abajo" data-tam="15"></span></span>
+        </button>
+        <div class="yo-menu" id="yo-menu" hidden>
+          <div class="yo-menu-cab"><b id="ym-nombre"></b><small id="ym-correo"></small></div>
+          <button type="button" data-yo="perfil"><span data-ico="lapiz"></span>Mi perfil</button>
+          <button type="button" data-yo="clave"><span data-ico="llave"></span>Cambiar mi contraseña</button>
+        </div>
+      </div>
       <button type="button" class="btn-salir" id="btn-salir" title="Salir del panel"><span data-ico="salir"></span><span>Salir</span></button>
     </div>
   </header>
@@ -1228,6 +1254,7 @@ const ICONOS = {
   mas: '<path d="M12 5v14M5 12h14"/>',
   flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   flechaIzq: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  abajo: '<path d="M6 9.5l6 6 6-6"/>',
   cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
   candado: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>',
   llave: '<circle cx="8" cy="15.5" r="3.5"/><path d="M10.6 13L20 3.6M16.5 7.1l2.4 2.4M14.3 9.3l1.8 1.8"/>',
@@ -1429,6 +1456,12 @@ async function arrancar() {
   document.querySelectorAll('[data-ver]').forEach(pintarVerClave);
   document.querySelectorAll('.anio').forEach(e => { e.textContent = new Date().getFullYear(); });
   if (ENLACE) return atenderEnlace(ENLACE);
+  // Desde el ingreso de los módulos: panel.sinugravas.com/#olvido abre de una vez «¿Olvidó su contraseña?»
+  if (location.hash === '#olvido') {
+    history.replaceState(null, '', location.pathname + location.search);
+    $('app').hidden = true; $('ingreso').hidden = false;
+    return pedirEnlace();
+  }
   let sesion = null;
   try { ({ data: { session: sesion } } = await sb.auth.getSession()); } catch (e) { /* sin sesión */ }
   if (!sesion) return mostrarIngreso();
@@ -1441,7 +1474,7 @@ function mostrarIngreso(msg, ok) {
   // Lo que quedó pintado de la sesión anterior no se queda en la página
   $('tarjetas').innerHTML = ''; $('resumen').innerHTML = ''; $('u-filas').innerHTML = ''; $('b-filas').innerHTML = '';
   $('u-buscar').value = ''; $('b-buscar').value = ''; $('buscar-modulo').value = '';
-  cerrarFicha(true); cerrarDialogo(); responderPregunta(false);
+  cerrarFicha(true); cerrarDialogo(); responderPregunta(false); menuYo(false);
   $('app').hidden = true; $('ingreso').hidden = false;
   modoIngreso('ingreso');
   const e = $('ing-error'), o = $('ing-ok');
@@ -1549,6 +1582,19 @@ $('form-nueva').addEventListener('submit', async ev => {
   if (correo) { $('ing-correo').value = correo; setTimeout(() => $('ing-clave').focus(), 60); }
 });
 
+// Manda el correo con el enlace para crear una contraseña nueva. Devuelve '' si salió, o lo que hay que decirle a la persona.
+// El enlace vuelve a esta misma página, que es la que crea la contraseña nueva.
+async function enviarEnlaceClave(correo) {
+  let r;
+  try { r = await sb.auth.resetPasswordForEmail(correo, { redirectTo: location.origin + location.pathname }); } catch (x) { r = { error: x }; }
+  if (!r?.error) return '';
+  const t = String(r.error.message || '') + ' ' + (r.error.code || '') + ' ' + (r.error.status || '');
+  return /not authorized|email_address_not_authorized/i.test(t)
+    ? 'El panel todavía no puede enviar correos a su dirección. Pídale al administrador que le ponga una contraseña nueva desde el panel.'
+    : /rate|seconds|too many|429/i.test(t)
+    ? 'Ahora mismo no se pueden enviar más correos. Intente en un rato, o pídale al administrador que le cambie la contraseña desde el panel.'
+    : 'No se pudo enviar el correo. Intente otra vez en un momento.';
+}
 function pedirEnlace() {
   modoIngreso('olvido');
   $('olv-ok').hidden = $('olv-error').hidden = true;
@@ -1572,20 +1618,9 @@ $('form-olvido').addEventListener('submit', async ev => {
   ok.hidden = err.hidden = true;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { err.textContent = 'Escriba su correo completo.'; err.hidden = false; return; }
   b.disabled = true; b.textContent = 'Enviando…';
-  let r;
-  // El enlace vuelve a esta misma página, que es la que crea la contraseña nueva.
-  try { r = await sb.auth.resetPasswordForEmail(correo, { redirectTo: location.origin + location.pathname }); } catch (x) { r = { error: x }; }
+  const mal = await enviarEnlaceClave(correo);
   b.disabled = false; b.textContent = 'Enviarme el enlace';
-  if (r?.error) {
-    const t = String(r.error.message || '') + ' ' + (r.error.code || '') + ' ' + (r.error.status || '');
-    err.textContent = /not authorized|email_address_not_authorized/i.test(t)
-      ? 'El panel todavía no puede enviar correos a su dirección. Pídale al administrador que le ponga una contraseña nueva desde el panel.'
-      : /rate|seconds|too many|429/i.test(t)
-      ? 'Ahora mismo no se pueden enviar más correos. Intente en un rato, o pídale al administrador que le cambie la contraseña desde el panel.'
-      : 'No se pudo enviar el correo. Intente otra vez en un momento.';
-    err.hidden = false;
-    return;
-  }
+  if (mal) { err.textContent = mal; err.hidden = false; return; }
   // Igual exista o no la cuenta: así nadie averigua qué correos están registrados.
   ok.textContent = 'Si ese correo tiene cuenta, en unos minutos le llega un enlace para crear una contraseña nueva. ' +
     'Revise también la carpeta de correo no deseado. El enlace sirve una sola vez.';
@@ -1694,7 +1729,7 @@ async function mostrarVista() {
 window.addEventListener('hashchange', () => { if (yo) mostrarVista(); });
 
 // ── Inicio: como el del Portal de Don Aseo, con los colores de SINUGRAVAS ──
-const PALABRAS_ACCION = { ver: 'ver', editar: 'editar', eliminar: 'eliminar', configurar: 'configurar el módulo', pagar: 'registrar pagos', medico: 'llevar los seguimientos médicos' };
+const PALABRAS_ACCION = { ver: 'ver', editar: 'editar', eliminar: 'eliminar', configurar: 'configurar el módulo', pagar: 'registrar pagos', medico: 'llevar los seguimientos médicos', gastos: 'manejar los gastos de viaje' };
 function queHace(acciones) {
   const l = (acciones || []).map(a => PALABRAS_ACCION[a] || a);
   return l.length ? 'Puede ' + unirY(l) + '.' : 'No entra a este módulo.';
@@ -2434,7 +2469,26 @@ document.addEventListener('submit', async ev => {
   aviso(`Cuenta creada para ${primerNombre(nombre)}. Ahora elija a qué módulos entra.`, 'ok');
 });
 
-$('btn-yo').addEventListener('click', () => abrirMiPerfil());
+// El menú del nombre, arriba a la derecha: mi perfil y mi contraseña
+function menuYo(ver) {
+  const m = $('yo-menu');
+  m.hidden = !ver;
+  $('btn-yo').setAttribute('aria-expanded', String(!!ver));
+  if (!ver) return;
+  $('ym-nombre').textContent = sinNombre(yo) ? 'Mi cuenta' : yo.nombre;
+  $('ym-correo').textContent = yo.correo;
+  setTimeout(() => m.querySelector('button')?.focus(), 20);
+}
+$('btn-yo').addEventListener('click', () => menuYo($('yo-menu').hidden));
+$('yo-menu').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-yo]');
+  if (!b) return;
+  menuYo(false);
+  $('btn-yo').focus();
+  if (b.dataset.yo === 'clave') abrirMiClave(); else abrirMiPerfil();
+});
+document.addEventListener('click', ev => { if (!$('yo-menu').hidden && !ev.target.closest('.yo-caja')) menuYo(false); });
+
 function abrirMiPerfil() {
   abrirDialogo(`<h2>Mi perfil</h2>
     <p class="dialogo-sub">${esc(yo.correo)}${yo.es_admin ? ' · Administrador general' : ''}</p>
@@ -2444,20 +2498,47 @@ function abrirMiPerfil() {
       <input class="campo" id="mi-nombre" value="${sinNombre(yo) ? '' : esc(yo.nombre)}" maxlength="80" autocomplete="name" placeholder="Su nombre y apellido">
       <label class="etiqueta" for="mi-cargo">Cargo</label>
       <input class="campo" id="mi-cargo" value="${esc(yo.cargo || '')}" maxlength="80" autocomplete="organization-title">
-      <div class="dialogo-pie"><button type="submit" class="btn btn-primario">Guardar nombre y cargo</button></div>
-    </form>
-    <form id="form-mi-clave" class="dialogo-seccion" novalidate>
-      <h3>Cambiar mi contraseña</h3>
+      <div class="dialogo-pie pie-con-enlace"><button type="button" class="enlace" data-mi-clave>Cambiar mi contraseña</button>
+        <button type="button" class="btn btn-sec" data-cerrar-dialogo>Cerrar</button>
+        <button type="submit" class="btn btn-primario">Guardar nombre y cargo</button></div>
+    </form>`);
+}
+
+// Pide la contraseña actual: así nadie la cambia en un computador que quedó abierto
+function abrirMiClave() {
+  abrirDialogo(`<h2>Cambiar mi contraseña</h2>
+    <p class="dialogo-sub">Es la misma para el panel y para todos los módulos.</p>
+    <form id="form-mi-clave" novalidate>
+      <input type="email" autocomplete="username" value="${esc(yo.correo)}" hidden readonly tabindex="-1">
+      <label class="etiqueta" for="mi-clave0">Contraseña actual</label>
+      <div class="campo-clave"><input class="campo" id="mi-clave0" type="password" autocomplete="current-password">
+        <button type="button" class="btn-icono ver-clave" data-ver="mi-clave0"></button></div>
       <label class="etiqueta" for="mi-clave1">Contraseña nueva</label>
-      <div class="campo-clave"><input class="campo" id="mi-clave1" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+      <div class="campo-clave"><input class="campo" id="mi-clave1" type="password" autocomplete="new-password">
         <button type="button" class="btn-icono ver-clave" data-ver="mi-clave1"></button></div>
-      <label class="etiqueta" for="mi-clave2">Repítala</label>
+      <p class="ayuda">Al menos 8 caracteres, con letras y números.</p>
+      <label class="etiqueta" for="mi-clave2">Repita la nueva</label>
       <input class="campo" id="mi-clave2" type="password" autocomplete="new-password">
-      <p class="ayuda">Es la misma para el panel y para todos los módulos.</p>
-      <div class="dialogo-pie"><button type="button" class="btn btn-sec" data-cerrar-dialogo>Cerrar</button>
+      <div class="alerta alerta-error" id="mi-clave-error" role="alert" hidden></div>
+      <div class="alerta alerta-ok" id="mi-clave-ok" role="status" hidden></div>
+      <div class="dialogo-pie pie-con-enlace"><button type="button" class="enlace" id="mi-clave-olvido">No recuerdo la actual</button>
+        <button type="button" class="btn btn-sec" data-cerrar-dialogo>Cancelar</button>
         <button type="submit" class="btn btn-primario">Cambiar la contraseña</button></div>
     </form>`);
 }
+$('dialogo').addEventListener('click', async ev => {
+  if (ev.target.closest('[data-mi-clave]')) { cerrarDialogo(); return abrirMiClave(); }
+  const olvido = ev.target.closest('#mi-clave-olvido');
+  if (!olvido) return;
+  const err = $('mi-clave-error'), ok = $('mi-clave-ok');
+  err.hidden = ok.hidden = true;
+  olvido.disabled = true;
+  const mal = await conCarga(() => enviarEnlaceClave(yo.correo), 'Enviando…');
+  olvido.disabled = false;
+  if (!document.body.contains(olvido)) return;
+  (mal ? err : ok).textContent = mal || `Le enviamos a ${yo.correo} un enlace para crear una contraseña nueva. Sirve una sola vez.`;
+  (mal ? err : ok).hidden = false;
+});
 document.addEventListener('submit', async ev => {
   if (ev.target.id === 'form-perfil') {
     ev.preventDefault();
@@ -2471,14 +2552,33 @@ document.addEventListener('submit', async ev => {
   }
   if (ev.target.id === 'form-mi-clave') {
     ev.preventDefault();
-    const p1 = $('mi-clave1').value, p2 = $('mi-clave2').value;
+    const actual = $('mi-clave0').value, p1 = $('mi-clave1').value, p2 = $('mi-clave2').value, err = $('mi-clave-error');
+    const falla = (m, campo) => { err.textContent = m; err.hidden = false; $(campo)?.focus(); };
+    err.hidden = $('mi-clave-ok').hidden = true;
+    if (!actual) return falla('Escriba su contraseña actual.', 'mi-clave0');
     const mal = claveValida(p1);
-    if (mal) return aviso(mal, 'error');
-    if (p1 !== p2) return aviso('Las dos contraseñas no coinciden.', 'error');
-    const { error } = await conCarga(() => sb.auth.updateUser({ password: p1 }), 'Guardando…');
-    if (error) return aviso(errorClave(error) || 'No se pudo cambiar la contraseña. ' + textoError(error), 'error');
-    $('mi-clave1').value = $('mi-clave2').value = '';
-    return aviso('Contraseña cambiada. Úsela desde ahora en el panel y en los módulos.', 'ok');
+    if (mal) return falla(mal, 'mi-clave1');
+    if (p1 !== p2) return falla('Las dos contraseñas nuevas no coinciden.', 'mi-clave2');
+    if (p1 === actual) return falla('La contraseña nueva debe ser diferente a la actual.', 'mi-clave1');
+    const r = await conCarga(async () => {
+      // Se entra otra vez con la actual: eso la comprueba y deja la sesión reciente, que es lo que puede pedir Supabase
+      try {
+        const a = await sb.auth.signInWithPassword({ email: yo.correo, password: actual });
+        if (a.error) return { paso: 'actual', error: a.error };
+        const n = await sb.auth.updateUser({ password: p1, current_password: actual });
+        return { paso: 'nueva', error: n.error };
+      } catch (x) { return { paso: 'red', error: x }; }
+    }, 'Guardando…');
+    if (!$('mi-clave-error')) return;
+    if (r.error) {
+      const t = (r.error.code || '') + ' ' + (r.error.message || '');
+      if (r.paso === 'actual' && /invalid login credentials|invalid_credentials/i.test(t)) return falla('Esa no es su contraseña actual. Revísela e intente otra vez.', 'mi-clave0');
+      if (/rate|too many|429/i.test(t)) return falla('Demasiados intentos seguidos. Espere un momento e intente otra vez.', 'mi-clave0');
+      if (/fetch|network|load failed/i.test(t)) return falla('No hay conexión con el servidor. Revise el internet e intente otra vez.', 'mi-clave1');
+      return falla(errorClave(r.error) || 'No se pudo cambiar la contraseña. ' + textoError(r.error), 'mi-clave1');
+    }
+    cerrarDialogo();
+    return aviso('Contraseña cambiada. Úsela desde ahora en el panel y en los módulos. Si un módulo abierto le pide entrar otra vez, use la nueva.', 'ok');
   }
 });
 
@@ -2517,6 +2617,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
   if (preguntaAbierta) return responderPregunta(false);
   if (!$('dialogo-fondo').hidden) return cerrarDialogo();
+  if (!$('yo-menu').hidden) { menuYo(false); return $('btn-yo').focus(); }
   if (!$('ficha-fondo').hidden) return cerrarFicha();
 });
 
