@@ -1191,8 +1191,9 @@ const SUPABASE_URL = 'https://jdhhemnnxttiwhdknyry.supabase.co';
 // La llave pública ('anon'), la misma de los módulos: solo deja hacer lo que permiten las reglas de la base.
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpkaGhlbW5ueHR0aXdoZGtueXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NjExOTYsImV4cCI6MjEwODMzNzE5Nn0.3MNPh_J1Sb5ssgqsGq6V4t3kVg5qlZjw-8qb8xbpquk';
 const FUNCION = 'panel-usuarios';
+const LLAVE_SESION = 'sinugravas-panel-sesion';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { storageKey: 'sinugravas-panel-sesion', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  auth: { storageKey: LLAVE_SESION, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
 });
 
 // Enlaces de los correos de Supabase (crear contraseña nueva o confirmar correo). Llegan como
@@ -1470,6 +1471,15 @@ async function arrancar() {
   pintarBotonesTema();
   document.querySelectorAll('[data-ver]').forEach(pintarVerClave);
   document.querySelectorAll('.anio').forEach(e => { e.textContent = new Date().getFullYear(); });
+  // §5 ter: una sesión guardada de antes de cerrar el navegador se cierra al cargar, antes de todo lo demás
+  let porNavegador = false;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      if (corridaGuardada() && corridaViva() === corridaGuardada()) { vivoListo = true; latido(); }
+      else { porNavegador = true; await cerrarSesionLocal(); }
+    }
+  } catch (e) { /* sin sesión */ }
   if (ENLACE) return atenderEnlace(ENLACE);
   // Desde el ingreso de los módulos: panel.sinugravas.com/#olvido abre de una vez «¿Olvidó su contraseña?»
   if (location.hash === '#olvido') {
@@ -1479,7 +1489,7 @@ async function arrancar() {
   }
   let sesion = null;
   try { ({ data: { session: sesion } } = await sb.auth.getSession()); } catch (e) { /* sin sesión */ }
-  if (!sesion) return mostrarIngreso();
+  if (!sesion) return mostrarIngreso(porNavegador ? 'La sesión se cerró porque el navegador estuvo cerrado. Ingrese de nuevo.' : undefined);
   await cargarPanel();
 }
 
@@ -1653,6 +1663,7 @@ $('form-ingreso').addEventListener('submit', async ev => {
   try {
     const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
     if (error) throw error;
+    unirseACorrida();   // §5 ter
     $('ing-clave').value = '';
     await cargarPanel();
   } catch (err) {
@@ -1667,21 +1678,98 @@ $('form-ingreso').addEventListener('submit', async ev => {
   } finally { b.disabled = false; b.textContent = 'Ingresar'; }
 });
 
+// ── La marca del panel en este navegador (cookie «sg_panel», especificación §5 bis) ──
+// «Cerrar sesión» en el panel cierra también los módulos abiertos en este navegador: cada módulo guarda
+// esta marca junto a su sesión y, si desaparece o cambia, se cierra solo. Los otros equipos siguen.
+// El valor es la huella (SHA-256) del session_id de la sesión del panel: no sirve de credencial ni lleva
+// datos de nadie. Solo el panel la escribe o la borra; los módulos solo la leen.
+const MARCA_PANEL = 'sg_panel';
+let marcaTurno = 0;
+function atributosMarca() {
+  return '; Path=/; SameSite=Lax' +
+    (/(^|\.)sinugravas\.com$/i.test(location.hostname) ? '; Domain=sinugravas.com' : '') +   // en local, solo este host
+    (location.protocol === 'https:' ? '; Secure' : '');
+}
+function borrarMarcaPanel() {
+  marcaTurno++;   // una marca que se estaba calculando ya no se escribe
+  document.cookie = MARCA_PANEL + '=; Max-Age=0' + atributosMarca();
+}
+async function ponerMarcaPanel(sesion) {
+  const turno = ++marcaTurno;
+  let sid = null;
+  try { sid = JSON.parse(atob(sesion.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id; }
+  catch (e) { /* sin session_id no hay marca, y los módulos siguen como hoy */ }
+  if (!sid) return;
+  let hex;
+  try {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(sid)));
+    hex = Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) { return; }
+  if (turno !== marcaTurno) return;   // mientras tanto se salió o llegó otra sesión
+  document.cookie = MARCA_PANEL + '=' + hex + '; Max-Age=31536000' + atributosMarca();
+}
+
+// ── «Al cerrar el navegador, la sesión termina» (cookie «sg_vivo», especificación §5 ter) ──
+// No hay forma exacta de saber que se cerró el navegador. Cada página de SINUGRAVAS con sesión da una señal
+// mientras está abierta: sg_vivo = <corrida>.<hora>, una cookie de sesión. Una sesión guardada que se carga
+// cuando ninguna página dio señal en VIVO_MIN minutos, o que es de otra corrida, se cierra. Solo se revisa al
+// cargar: una pestaña dormida o un PC suspendido siguen abiertos.
+const VIVO = 'sg_vivo';
+const VIVO_MIN = matchMedia('(pointer: coarse)').matches ? 30 : 5;   // en celulares y tabletas, 30 minutos
+const LLAVE_CORRIDA = 'sinugravas-panel-corrida';                     // junto a la sesión, en localStorage
+let vivoListo = false;
+function corridaViva() {   // la corrida de la última señal, si tiene menos de VIVO_MIN minutos
+  const m = /(?:^|;\s*)sg_vivo=([0-9a-f]+)\.(\d+)/.exec(document.cookie);
+  return m && Date.now() - Number(m[2]) < VIVO_MIN * 60000 ? m[1] : null;
+}
+function darSenal(c) { document.cookie = VIVO + '=' + c + '.' + Date.now() + atributosMarca(); }   // sin Max-Age: de sesión
+function corridaGuardada() { try { return localStorage.getItem(LLAVE_CORRIDA); } catch (e) { return null; } }
+function guardarCorrida(c) { try { if (c) localStorage.setItem(LLAVE_CORRIDA, c); else localStorage.removeItem(LLAVE_CORRIDA); } catch (e) { /* sin almacenamiento */ } }
+// Al ingresar: se une a la corrida viva o empieza una nueva
+function unirseACorrida() {
+  const c = corridaViva() || Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+  guardarCorrida(c); darSenal(c); vivoListo = true;
+}
+// Mientras está abierta: toma la corrida viva (si otra página empezó una) o revive la suya, y da la señal
+function latido() {
+  if (!vivoListo) return;
+  const c = corridaViva() || corridaGuardada();
+  if (c) { guardarCorrida(c); darSenal(c); }
+}
+setInterval(latido, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) latido(); });
+window.addEventListener('focus', latido);
+
+// Cierra la sesión del panel en este navegador: la marca (así se cierran los módulos atados), la corrida y la sesión guardada
+async function cerrarSesionLocal() {
+  vivoListo = false; guardarCorrida(null);
+  borrarMarcaPanel();
+  let r;
+  try { r = await sb.auth.signOut({ scope: 'local' }); } catch (e) { r = { error: e }; }
+  // Sin red, supabase-js 2.117.3 devuelve el error pero ya borra la sesión guardada; la 2.106.2 no la borraba.
+  // Por si cambia la versión, se borra aquí también: así no vuelve a entrar al recargar.
+  if (r?.error) { try { localStorage.removeItem(LLAVE_SESION); } catch (e) { /* sin almacenamiento */ } }
+  borrarMarcaPanel();
+}
+
 async function salir() {
-  // «local»: cierra solo el panel en este navegador. No saca a la persona de los módulos ni de otros equipos.
+  // «local»: cierra el panel en este navegador y, al borrar la marca, también los módulos abiertos
+  // en este navegador (§5 bis). No saca a la persona de los otros equipos.
   saliendo = true;
-  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* igual se sale */ }
+  await cerrarSesionLocal();
   saliendo = false;
   history.replaceState(null, '', location.pathname + location.search);
   mostrarIngreso();
 }
 $('btn-salir').addEventListener('click', salir);
 
-sb.auth.onAuthStateChange(evento => {
+sb.auth.onAuthStateChange((evento, sesion) => {
+  // La marca sigue a la sesión guardada: con sesión se pone o se renueva; sin ella, se borra (y no hay señal).
+  if (sesion && evento !== 'SIGNED_OUT') ponerMarcaPanel(sesion); else { borrarMarcaPanel(); vivoListo = false; }
   if (evento === 'SIGNED_OUT' && !saliendo && !$('app').hidden) mostrarIngreso('Su sesión terminó. Vuelva a ingresar.');
 });
 async function sesionTerminada() {
-  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* ya no estaba */ }
+  await cerrarSesionLocal();
   mostrarIngreso('Su sesión terminó. Vuelva a ingresar.');
 }
 
@@ -1896,6 +1984,10 @@ async function entrarModulo(clave) {
     w.document.body.innerHTML = `<p style="font:15px 'Segoe UI',sans-serif;color:#4e5d6b;padding:28px">Entrando a ${esc(m.nombre)}…</p>`;
   } catch (e) { /* solo es el aviso */ }
   entrando = true;
+  // La marca y la señal se renuevan antes del pase: el módulo las toma al canjearlo (§5 bis y §5 ter)
+  latido();
+  try { const { data: { session } } = await sb.auth.getSession(); if (session) await ponerMarcaPanel(session); }
+  catch (e) { /* sin marca, el módulo sigue como hoy */ }
   let r;
   try { r = await llamarFuncion({ accion: 'pase', modulo: clave }); }
   catch (e) { r = { ok: false, error: String(e?.message || e) }; }
